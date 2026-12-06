@@ -1,3 +1,19 @@
+<?php
+
+//memulai session atau melanjutkna session yang udah ada
+session_start();
+
+
+
+include("koneksi.php");
+
+//cek jika sudah ada user yang login arahkan ke halaman admin
+if(isset($_SESSION['username'])){
+  header("location: admin.php");
+}
+?>
+
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -57,9 +73,7 @@
     </div>
 
     <?php
-    //set variable username dan password dummy
-    $username = "hanafi";
-    $password = "123456";
+   
 
     //check apakah ada request dengan method POST yang dilakukan
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -80,22 +94,36 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit; // hentikan proses
     }
 
-		//jika lolos semua validasi 
-    //tampilkan isi dari variable array POST menggunakan perulangan
-    foreach($_POST as $key => $val){
-        echo $key . " : " . $val . "<br>";
-    }
-
+	
     //jika lolos semua validasi 
-    //check apakah username dan password yang di POST sama dengan data dummy
-    if ($userInput == $username AND $passInput == $password) {
-        echo "Username dan Password Benar";
-        header("Location:index.html");
+    		$username = $userInput; 
+        $password = md5($passInput); //menggunakan fungsi enkripsi md5 supaya sama dengan password  yang tersimpan di database
+
+        //prepared statement
+        $stmt = $conn->prepare("SELECT * 
+                                FROM user 
+                                WHERE username=? AND password=?");
+
+        //parameter binding 
+        $stmt->bind_param("ss", $username, $password);//username string dan password string
         
-    } else {
-        echo "Username dan Password Salah";
-    }
-    }
+        //database executes the statement
+        $stmt->execute();
+        
+        //menampung hasil eksekusi
+        $hasil = $stmt->get_result();
+        
+        //mengambil baris dari hasil sebagai array asosiatif
+        $row = $hasil->fetch_array(MYSQLI_ASSOC);
+    //check apakah username dan password yang di POST sama dengan data dummy
+    				//check apakah ada baris hasil data user yang cocok
+        if (!empty($row)) {
+		        //beralih ke index html kalo berhasil
+            header("location:admin.php");
+            $_SESSION['username'] = $username;
+        } else {
+            header("location:login.php");
+        }}
     ?>
 
     <!-- <script>
